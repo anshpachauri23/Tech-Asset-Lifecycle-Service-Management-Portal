@@ -83,7 +83,6 @@ public class AuditService {
 
     private String toJson(Object obj) {
         if (obj == null) return null;
-        if (obj instanceof String s) return s;
         try {
             return objectMapper.writeValueAsString(obj);
         } catch (JsonProcessingException e) {

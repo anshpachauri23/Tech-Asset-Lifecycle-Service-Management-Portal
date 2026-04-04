@@ -1,34 +1,81 @@
 # Tech Asset & Service Management Portal
 
-An internal business application for managing company technology assets and service requests.
+An internal business application for managing company technology assets and service requests. Employees submit requests for devices, repairs, and software access. IT staff process and track those requests. Managers approve restricted items. Admins manage users, roles, and request types.
 
-## Architecture
-- **Frontend**: Angular 17+
-- **Backend**: Spring Boot 3.2.x (Java 21)
-- **Database**: PostgreSQL 16
-- **Architecture Details**: See [Architecture Docs](docs/architecture.md)
+## Stack
 
-## Requirements
+| Layer | Technology |
+|-------|-----------|
+| Frontend | Angular 17+, Angular Material, strict TypeScript |
+| Backend | Java 21, Spring Boot 3.2.x, Spring Security (JWT) |
+| Database | PostgreSQL 16, Flyway migrations |
+| Deployment | GCP Cloud Run (backend + frontend), Cloud SQL |
+| CI | GitHub Actions |
+
+## Seed users (all passwords: `Password1!`)
+
+| Email | Role |
+|-------|------|
+| `alice@company.com` | ADMIN |
+| `mike@company.com` | MANAGER |
+| `tina@company.com` | TECHNICIAN |
+| `emma@company.com` | EMPLOYEE |
+
+## Prerequisites
+
 - Docker and Docker Compose
-- Node.js 20+ (for local frontend dev)
-- Java 21 (for local backend dev)
+- Java 21 (local backend dev)
+- Node.js 20+ (local frontend dev)
+- Angular CLI (`npm install -g @angular/cli`)
 
-## Quick Start (Dockerized)
-The easiest way to run the entire stack locally is using `docker-compose`.
+## Local development
+
+```bash
+# 1. Start PostgreSQL
+docker-compose up -d postgres
+
+# 2. Backend — Flyway runs all migrations on startup
+cd backend
+cp .env.example .env      # fill in local values
+./mvnw spring-boot:run    # http://localhost:8080
+
+# 3. Frontend
+cd frontend
+npm install
+ng serve                  # http://localhost:4200
+```
+
+| Service | URL |
+|---------|-----|
+| Frontend | http://localhost:4200 |
+| Backend API | http://localhost:8080 |
+| Swagger UI | http://localhost:8080/swagger-ui.html |
+| pgAdmin | http://localhost:5050 (if `pgadmin` Docker profile is active) |
+
+## Full stack via Docker Compose
 
 ```bash
 docker-compose up -d --build
 ```
 
-This will boot:
-- **Frontend**: http://localhost:4200
-- **Backend API**: http://localhost:8080
-- **Database**: Port 5432
-- **pgAdmin**: http://localhost:5050 (If the `pgadmin` profile is active)
+Starts frontend, backend, and PostgreSQL together. The Angular app is served by Nginx on port 4200.
 
-## Detailed Documentation
-- [Architecture & Design](docs/architecture.md)
-- [API Reference](docs/api.md)
-- [Deployment to GCP](docs/deployment.md)
-- [Testing Strategy](docs/testing.md)
-- [Data Model & schema](docs/data-model.md)
+## Running tests
+
+```bash
+# Backend unit + integration tests
+cd backend && ./mvnw verify
+
+# Frontend unit tests
+cd frontend && npm test
+```
+
+## Documentation
+
+| Doc | Purpose |
+|-----|---------|
+| [Architecture](docs/architecture.md) | System design, layering, workflows |
+| [API Reference](docs/api.md) | All endpoints, auth, request/response shapes |
+| [Data Model](docs/data-model.md) | Database tables and relationships |
+| [Deployment](docs/deployment.md) | GCP Cloud Run setup guide |
+| [Testing](docs/testing.md) | Test strategy and how to run each suite |
