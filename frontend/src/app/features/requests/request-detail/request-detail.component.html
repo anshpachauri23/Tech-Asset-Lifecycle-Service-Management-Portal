@@ -1,0 +1,110 @@
+@if (loading) {
+  <mat-spinner diameter="48" class="spinner" />
+} @else if (request) {
+  <div class="page-header">
+    <div>
+      <h1>{{ request.title }}</h1>
+      <span class="request-number">{{ request.requestNumber }}</span>
+    </div>
+    <div class="header-actions">
+      <app-status-badge [status]="request.status" />
+      @if (validNextStatuses.length > 0) {
+        <mat-form-field appearance="outline" class="status-select">
+          <mat-label>Update Status</mat-label>
+          <mat-select (selectionChange)="changeStatus($event.value)" placeholder="Select…">
+            @for (s of validNextStatuses; track s) {
+              <mat-option [value]="s">{{ s }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+    </div>
+  </div>
+
+  @if (request.approvalRequired && request.status === 'PENDING_APPROVAL') {
+    <div class="approval-banner">
+      <mat-icon>pending</mat-icon>
+      This request requires manager approval before it can proceed.
+    </div>
+  }
+
+  <div class="detail-grid">
+    <mat-card>
+      <mat-card-header><mat-card-title>Request Details</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <mat-list>
+          <mat-list-item><span matListItemTitle>Type</span><span matListItemLine>{{ request.requestTypeName }}</span></mat-list-item>
+          <mat-list-item><span matListItemTitle>Priority</span><span matListItemLine><app-status-badge [status]="request.priority" /></span></mat-list-item>
+          <mat-list-item><span matListItemTitle>Requester</span><span matListItemLine>{{ request.requesterName }}</span></mat-list-item>
+          <mat-list-item><span matListItemTitle>Assigned To</span><span matListItemLine>{{ request.assignedToName ?? '—' }}</span></mat-list-item>
+          <mat-list-item><span matListItemTitle>Asset</span><span matListItemLine>{{ request.assetId ?? '—' }}</span></mat-list-item>
+          <mat-list-item><span matListItemTitle>Due Date</span><span matListItemLine>{{ (request.dueDate | date:'mediumDate') ?? '—' }}</span></mat-list-item>
+          <mat-list-item><span matListItemTitle>Created</span><span matListItemLine>{{ request.createdAt | date:'medium' }}</span></mat-list-item>
+        </mat-list>
+        <mat-divider />
+        <div class="description">
+          <strong>Description</strong>
+          <p>{{ request.description }}</p>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card>
+      <mat-card-header><mat-card-title>Comments ({{ request.comments.length }})</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <div class="comment-thread">
+          @if (request.comments.length === 0) {
+            <p class="empty">No comments yet.</p>
+          } @else {
+            @for (comment of request.comments; track comment.id) {
+              <div class="comment">
+                <div class="comment-header">
+                  <strong>{{ comment.authorName }}</strong>
+                  <span class="comment-date">{{ comment.createdAt | date:'medium' }}</span>
+                </div>
+                <div class="comment-body">{{ comment.body }}</div>
+              </div>
+            }
+          }
+        </div>
+
+        @if (canComment()) {
+          <mat-divider class="comment-divider" />
+          <form [formGroup]="commentForm" (ngSubmit)="submitComment()" class="comment-form">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Add a comment</mat-label>
+              <textarea matInput formControlName="body" rows="3"></textarea>
+            </mat-form-field>
+            <button mat-raised-button color="primary" type="submit" [disabled]="commentForm.invalid || submittingComment">
+              @if (submittingComment) { <mat-spinner diameter="18" /> } @else { Post Comment }
+            </button>
+          </form>
+        }
+      </mat-card-content>
+    </mat-card>
+  </div>
+}
+
+<style>
+  .page-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
+  .page-header h1 { margin: 0 0 4px; }
+  .request-number { font-size: 13px; color: #9e9e9e; font-family: monospace; }
+  .header-actions { display: flex; align-items: center; gap: 12px; }
+  .status-select { width: 200px; }
+  .approval-banner { display: flex; align-items: center; gap: 8px; background: #fff3e0; color: #e65100; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 14px; }
+  .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .description { padding: 16px 0 0; }
+  .description p { margin: 8px 0 0; color: #424242; line-height: 1.6; }
+  .comment-thread { max-height: 400px; overflow-y: auto; }
+  .comment { padding: 12px 0; border-bottom: 1px solid #f5f5f5; }
+  .comment:last-child { border-bottom: none; }
+  .comment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .comment-date { font-size: 12px; color: #9e9e9e; }
+  .comment-body { font-size: 14px; color: #424242; line-height: 1.5; }
+  .comment-divider { margin: 16px 0; }
+  .comment-form { display: flex; flex-direction: column; gap: 8px; }
+  .full-width { width: 100%; }
+  .empty { color: #9e9e9e; font-style: italic; }
+  .spinner { display: block; margin: 64px auto; }
+  @media (max-width: 768px) { .detail-grid { grid-template-columns: 1fr; } }
+</style>

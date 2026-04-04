@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: tech-asset-service-portal
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:portal_db}
+    username: ${DB_USER:portal_user}
+    password: ${DB_PASSWORD:local_password}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+server:
+  port: 8080
+
+jwt:
+  secret: ${JWT_SECRET:GE/liDdruI7kcQkJpj417p0/TQQ3zV6bZQPcNKcBhSM=}
+  expiry-ms: ${JWT_EXPIRY_MS:86400000}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    root: INFO
+    com.company.portal: DEBUG
