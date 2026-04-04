@@ -1,7 +1,6 @@
 package com.company.portal.attachment.service;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Profile;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
@@ -14,7 +13,6 @@ import java.nio.file.Paths;
 import java.util.UUID;
 
 @Service
-@Profile("!gcp")
 public class LocalStorageService implements StorageService {
 
     private final Path rootLocation;
