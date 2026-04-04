@@ -12,6 +12,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatChipsModule } from '@angular/material/chips';
+import { MatCardModule } from '@angular/material/card';
 import { AdminService, AdminUser } from '../../../core/services/admin.service';
 import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialog/confirm-dialog.component';
 
@@ -22,7 +23,7 @@ import { ConfirmDialogComponent } from '../../../shared/components/confirm-dialo
     CommonModule, ReactiveFormsModule, MatTableModule, MatPaginatorModule,
     MatButtonModule, MatIconModule, MatDialogModule, MatSnackBarModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressSpinnerModule,
-    MatChipsModule,
+    MatChipsModule, MatCardModule,
   ],
   template: `
     <h2>User Management</h2>

@@ -9,7 +9,8 @@ import com.company.portal.user.repository.UserRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,21 +31,19 @@ public class DashboardController {
     }
 
     @GetMapping("/summary")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN', 'MANAGER')")
     @Operation(summary = "Dashboard summary: open request count by status, asset count by status")
-    public ResponseEntity<ApiResponse<DashboardSummary>> getSummary(
-            @AuthenticationPrincipal String callerEmail
-    ) {
-        Long managerUserId = resolveManagerScope(callerEmail);
+    public ResponseEntity<ApiResponse<DashboardSummary>> getSummary(Authentication authentication) {
+        Long managerUserId = resolveManagerScope(authentication.getName());
         return ResponseEntity.ok(ApiResponse.of(
                 dashboardService.getSummary(managerUserId), "Summary retrieved"));
     }
 
     @GetMapping("/request-trends")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN', 'MANAGER')")
     @Operation(summary = "Request counts grouped by month for the last 6 months")
-    public ResponseEntity<ApiResponse<List<RequestTrend>>> getRequestTrends(
-            @AuthenticationPrincipal String callerEmail
-    ) {
-        Long managerUserId = resolveManagerScope(callerEmail);
+    public ResponseEntity<ApiResponse<List<RequestTrend>>> getRequestTrends(Authentication authentication) {
+        Long managerUserId = resolveManagerScope(authentication.getName());
         return ResponseEntity.ok(ApiResponse.of(
                 dashboardService.getRequestTrends(managerUserId), "Trends retrieved"));
     }
@@ -57,11 +56,10 @@ public class DashboardController {
     }
 
     @GetMapping("/sla-aging")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN', 'MANAGER')")
     @Operation(summary = "Requests grouped by days past due_date")
-    public ResponseEntity<ApiResponse<List<SlaAgingBucket>>> getSlaAging(
-            @AuthenticationPrincipal String callerEmail
-    ) {
-        Long managerUserId = resolveManagerScope(callerEmail);
+    public ResponseEntity<ApiResponse<List<SlaAgingBucket>>> getSlaAging(Authentication authentication) {
+        Long managerUserId = resolveManagerScope(authentication.getName());
         return ResponseEntity.ok(ApiResponse.of(
                 dashboardService.getSlaAging(managerUserId), "SLA aging retrieved"));
     }

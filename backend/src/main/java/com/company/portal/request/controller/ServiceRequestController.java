@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -52,6 +53,7 @@ public class ServiceRequestController {
     }
 
     @GetMapping("/queue")
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN', 'MANAGER')")
     @Operation(summary = "Get the request queue (TECHNICIAN/MANAGER/ADMIN)")
     public ResponseEntity<ApiResponse<PagedResponse<ServiceRequestResponse>>> getQueue(
             @RequestParam(required = false) List<RequestStatus> status,
