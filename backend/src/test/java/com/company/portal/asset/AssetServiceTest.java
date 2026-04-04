@@ -8,6 +8,8 @@ import com.company.portal.asset.dto.AssetStatusUpdateRequest;
 import com.company.portal.asset.repository.AssetHistoryRepository;
 import com.company.portal.asset.repository.AssetRepository;
 import com.company.portal.asset.service.AssetService;
+import com.company.portal.audit.service.AuditService;
+import com.company.portal.notification.service.NotificationService;
 import com.company.portal.common.exception.InvalidStateTransitionException;
 import com.company.portal.common.exception.ResourceNotFoundException;
 import com.company.portal.user.domain.User;
@@ -33,12 +35,14 @@ class AssetServiceTest {
     @Mock private AssetRepository assetRepository;
     @Mock private AssetHistoryRepository historyRepository;
     @Mock private UserRepository userRepository;
+    @Mock private AuditService auditService;
+    @Mock private NotificationService notificationService;
 
     private AssetService assetService;
 
     @BeforeEach
     void setUp() {
-        assetService = new AssetService(assetRepository, historyRepository, userRepository);
+        assetService = new AssetService(assetRepository, historyRepository, userRepository, auditService, notificationService);
     }
 
     private Asset assetWithStatus(AssetStatus status) {

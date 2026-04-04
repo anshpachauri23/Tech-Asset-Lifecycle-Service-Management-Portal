@@ -16,6 +16,8 @@ import { ServiceRequestService } from '../../../core/services/service-request.se
 import { AuthService } from '../../../core/auth/auth.service';
 import { ServiceRequest, RequestStatus } from '../../../core/models/service-request.model';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
+import { ApprovalService, ApprovalStep } from '../../../core/services/approval.service';
+import { AttachmentService, AttachmentResponse } from '../../../core/services/attachment.service';
 
 const VALID_TECHNICIAN_TRANSITIONS: Record<RequestStatus, RequestStatus[]> = {
   DRAFT:            ['SUBMITTED'],
@@ -46,6 +48,8 @@ export class RequestDetailComponent implements OnInit {
   request: ServiceRequest | null = null;
   loading = true;
   submittingComment = false;
+  approvalSteps: ApprovalStep[] = [];
+  attachments: AttachmentResponse[] = [];
 
   readonly commentForm = this.fb.nonNullable.group({
     body: ['', [Validators.required, Validators.minLength(1)]],
@@ -57,6 +61,8 @@ export class RequestDetailComponent implements OnInit {
     readonly authService: AuthService,
     private readonly fb: FormBuilder,
     private readonly snackBar: MatSnackBar,
+    private readonly approvalService: ApprovalService,
+    private readonly attachmentService: AttachmentService,
   ) {}
 
   ngOnInit(): void {
@@ -66,12 +72,48 @@ export class RequestDetailComponent implements OnInit {
 
   loadRequest(id: number): void {
     this.requestService.getRequest(id).subscribe({
-      next: r => { this.request = r; this.loading = false; },
+      next: r => {
+        this.request = r;
+        this.loading = false;
+        this.loadApprovalHistory(id);
+        this.loadAttachments(id);
+      },
       error: () => {
         this.loading = false;
         this.snackBar.open('Failed to load request', 'Dismiss', { duration: 3000 });
       },
     });
+  }
+
+  loadApprovalHistory(id: number): void {
+    this.approvalService.getApprovalHistory(id).subscribe({
+      next: steps => this.approvalSteps = steps,
+      error: () => {},
+    });
+  }
+
+  loadAttachments(id: number): void {
+    this.attachmentService.listRequestAttachments(id).subscribe({
+      next: a => this.attachments = a,
+      error: () => {},
+    });
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length || !this.request) return;
+    const file = input.files[0];
+    this.attachmentService.uploadToRequest(this.request.id, file).subscribe({
+      next: att => {
+        this.attachments = [att, ...this.attachments];
+        this.snackBar.open('File uploaded', 'OK', { duration: 2000 });
+      },
+      error: () => this.snackBar.open('Upload failed', 'Dismiss', { duration: 3000 }),
+    });
+  }
+
+  getDownloadUrl(attachmentId: number): string {
+    return this.attachmentService.getDownloadUrl(attachmentId);
   }
 
   get validNextStatuses(): RequestStatus[] {

@@ -35,3 +35,9 @@ logging:
   level:
     root: INFO
     com.company.portal: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics

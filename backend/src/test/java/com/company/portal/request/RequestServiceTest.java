@@ -1,6 +1,9 @@
 package com.company.portal.request;
 
+import com.company.portal.approval.service.ApprovalService;
 import com.company.portal.asset.repository.AssetRepository;
+import com.company.portal.audit.service.AuditService;
+import com.company.portal.notification.service.NotificationService;
 import com.company.portal.common.exception.InvalidStateTransitionException;
 import com.company.portal.request.domain.RequestStatus;
 import com.company.portal.request.domain.RequestType;
@@ -35,13 +38,17 @@ class RequestServiceTest {
     @Mock private RequestTypeRepository requestTypeRepository;
     @Mock private UserRepository userRepository;
     @Mock private AssetRepository assetRepository;
+    @Mock private ApprovalService approvalService;
+    @Mock private AuditService auditService;
+    @Mock private NotificationService notificationService;
 
     private ServiceRequestService service;
 
     @BeforeEach
     void setUp() {
         service = new ServiceRequestService(
-                requestRepository, commentRepository, requestTypeRepository, userRepository, assetRepository);
+                requestRepository, commentRepository, requestTypeRepository,
+                userRepository, assetRepository, approvalService, auditService, notificationService);
     }
 
     private User testUser(String email) {

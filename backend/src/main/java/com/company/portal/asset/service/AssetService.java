@@ -7,6 +7,8 @@ import com.company.portal.asset.dto.*;
 import com.company.portal.asset.mapper.AssetMapper;
 import com.company.portal.asset.repository.AssetHistoryRepository;
 import com.company.portal.asset.repository.AssetRepository;
+import com.company.portal.audit.service.AuditService;
+import com.company.portal.notification.service.NotificationService;
 import com.company.portal.common.dto.PagedResponse;
 import com.company.portal.common.exception.DuplicateResourceException;
 import com.company.portal.common.exception.InvalidStateTransitionException;
@@ -46,15 +48,21 @@ public class AssetService {
     private final AssetRepository assetRepository;
     private final AssetHistoryRepository historyRepository;
     private final UserRepository userRepository;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public AssetService(
             AssetRepository assetRepository,
             AssetHistoryRepository historyRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            AuditService auditService,
+            NotificationService notificationService
     ) {
         this.assetRepository = assetRepository;
         this.historyRepository = historyRepository;
         this.userRepository = userRepository;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -85,6 +93,7 @@ public class AssetService {
         Asset asset = AssetMapper.toEntity(request);
         Asset saved = assetRepository.save(asset);
         writeHistory(saved, "CREATED", null, AssetStatus.AVAILABLE, null, null);
+        auditService.log("ASSET", saved.getId().toString(), "CREATE", (Long) null, null, AssetMapper.toResponse(saved));
         log.info("Asset created: {}", saved.getAssetTag());
         return AssetMapper.toResponse(saved);
     }
@@ -93,8 +102,12 @@ public class AssetService {
     @Transactional
     public AssetResponse updateAsset(Long id, AssetRequest request) {
         Asset asset = findById(id);
+        AssetResponse before = AssetMapper.toResponse(asset);
         AssetMapper.updateEntity(asset, request);
-        return AssetMapper.toResponse(assetRepository.save(asset));
+        Asset saved = assetRepository.save(asset);
+        AssetResponse after = AssetMapper.toResponse(saved);
+        auditService.log("ASSET", id.toString(), "UPDATE", (Long) null, before, after);
+        return after;
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'TECHNICIAN')")
@@ -122,6 +135,8 @@ public class AssetService {
 
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         writeHistory(asset, "STATUS_CHANGE", oldStatus, newStatus, actor, request.notes());
+        auditService.log("ASSET", id.toString(), "STATUS_CHANGE", actorEmail,
+                Map.of("status", oldStatus.name()), Map.of("status", newStatus.name()));
         log.info("Asset {} status changed: {} → {}", asset.getAssetTag(), oldStatus, newStatus);
 
         return AssetMapper.toResponse(asset);
@@ -144,6 +159,13 @@ public class AssetService {
         User actor = userRepository.findByEmail(actorEmail).orElse(null);
         writeHistory(asset, "ASSIGNED", oldStatus, AssetStatus.ASSIGNED, actor,
                 request.notes() != null ? request.notes() : "Assigned to " + targetUser.getName());
+        auditService.log("ASSET", id.toString(), "ASSIGN", actorEmail,
+                Map.of("status", oldStatus.name()),
+                Map.of("status", AssetStatus.ASSIGNED.name(), "assignedUserId", targetUser.getId()));
+        notificationService.notify(targetUser.getId(),
+                "Asset Assigned: " + asset.getAssetTag(),
+                "Asset \"" + asset.getModel() + "\" has been assigned to you.",
+                "ASSET", id.toString());
         log.info("Asset {} assigned to user {}", asset.getAssetTag(), targetUser.getEmail());
 
         return AssetMapper.toResponse(asset);

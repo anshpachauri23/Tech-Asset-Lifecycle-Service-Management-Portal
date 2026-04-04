@@ -23,6 +23,7 @@
       @if (currentUser$ | async; as user) {
         <span class="user-info">{{ user.email }} &nbsp;·&nbsp; {{ user.role }}</span>
       }
+      <app-notification-bell />
       <button mat-icon-button (click)="logout()" title="Logout">
         <mat-icon>logout</mat-icon>
       </button>

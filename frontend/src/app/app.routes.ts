@@ -62,6 +62,34 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/requests/request-detail/request-detail.component').then(m => m.RequestDetailComponent),
       },
+      {
+        path: 'approvals',
+        canActivate: [roleGuard],
+        data: { roles: ['MANAGER'] },
+        loadComponent: () =>
+          import('./features/approvals/approval-queue/approval-queue.component').then(m => m.ApprovalQueueComponent),
+      },
+      {
+        path: 'overview',
+        canActivate: [roleGuard],
+        data: { roles: ['TECHNICIAN', 'MANAGER', 'ADMIN'] },
+        loadComponent: () =>
+          import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
+      },
+      {
+        path: 'admin/users',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+        loadComponent: () =>
+          import('./features/admin/user-management/user-management.component').then(m => m.UserManagementComponent),
+      },
+      {
+        path: 'admin/request-types',
+        canActivate: [roleGuard],
+        data: { roles: ['ADMIN'] },
+        loadComponent: () =>
+          import('./features/admin/request-type-management/request-type-management.component').then(m => m.RequestTypeManagementComponent),
+      },
     ],
   },
   { path: '**', redirectTo: 'dashboard' },

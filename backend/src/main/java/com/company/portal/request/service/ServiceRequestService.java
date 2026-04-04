@@ -1,5 +1,6 @@
 package com.company.portal.request.service;
 
+import com.company.portal.approval.service.ApprovalService;
 import com.company.portal.asset.domain.Asset;
 import com.company.portal.asset.repository.AssetRepository;
 import com.company.portal.common.dto.PagedResponse;
@@ -14,6 +15,8 @@ import com.company.portal.request.repository.RequestTypeRepository;
 import com.company.portal.request.repository.ServiceRequestRepository;
 import com.company.portal.user.domain.User;
 import com.company.portal.user.repository.UserRepository;
+import com.company.portal.audit.service.AuditService;
+import com.company.portal.notification.service.NotificationService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
@@ -56,19 +59,28 @@ public class ServiceRequestService {
     private final RequestTypeRepository requestTypeRepository;
     private final UserRepository userRepository;
     private final AssetRepository assetRepository;
+    private final ApprovalService approvalService;
+    private final AuditService auditService;
+    private final NotificationService notificationService;
 
     public ServiceRequestService(
             ServiceRequestRepository requestRepository,
             RequestCommentRepository commentRepository,
             RequestTypeRepository requestTypeRepository,
             UserRepository userRepository,
-            AssetRepository assetRepository
+            AssetRepository assetRepository,
+            ApprovalService approvalService,
+            AuditService auditService,
+            NotificationService notificationService
     ) {
         this.requestRepository = requestRepository;
         this.commentRepository = commentRepository;
         this.requestTypeRepository = requestTypeRepository;
         this.userRepository = userRepository;
         this.assetRepository = assetRepository;
+        this.approvalService = approvalService;
+        this.auditService = auditService;
+        this.notificationService = notificationService;
     }
 
     @PreAuthorize("isAuthenticated()")
@@ -97,7 +109,12 @@ public class ServiceRequestService {
         sr.setStatus(requestType.isApprovalRequired() ? RequestStatus.PENDING_APPROVAL : RequestStatus.IN_PROGRESS);
 
         ServiceRequest saved = requestRepository.save(sr);
+        auditService.log("SERVICE_REQUEST", saved.getId().toString(), "CREATE", requesterEmail, null, saved.getRequestNumber());
         log.info("Service request created: {} by {}", saved.getRequestNumber(), requesterEmail);
+
+        if (saved.isApprovalRequired()) {
+            approvalService.createApprovalStep(saved);
+        }
 
         List<RequestComment> comments = commentRepository.findByServiceRequestIdOrderByCreatedAtAsc(saved.getId());
         return ServiceRequestMapper.toResponse(saved, comments);
@@ -154,6 +171,7 @@ public class ServiceRequestService {
         }
 
         validateTransition(sr.getStatus(), newStatus);
+        RequestStatus oldStatus = sr.getStatus();
         sr.setStatus(newStatus);
 
         if (newStatus == RequestStatus.CLOSED || newStatus == RequestStatus.REJECTED) {
@@ -161,6 +179,16 @@ public class ServiceRequestService {
         }
 
         requestRepository.save(sr);
+        auditService.log("SERVICE_REQUEST", id.toString(), "STATUS_CHANGE", (Long) null,
+                Map.of("status", oldStatus.name()), Map.of("status", newStatus.name()));
+
+        if (newStatus == RequestStatus.COMPLETED) {
+            notificationService.notify(sr.getRequester().getId(),
+                    "Request Completed: " + sr.getRequestNumber(),
+                    "Your request \"" + sr.getTitle() + "\" has been completed.",
+                    "SERVICE_REQUEST", id.toString());
+        }
+
         log.info("Request {} status updated to {}", sr.getRequestNumber(), newStatus);
 
         List<RequestComment> comments = commentRepository.findByServiceRequestIdOrderByCreatedAtAsc(id);
