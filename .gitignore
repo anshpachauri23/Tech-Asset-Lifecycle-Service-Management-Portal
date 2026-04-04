@@ -1,6 +1,5 @@
-# Environment / secrets
+# Environment / secrets — never commit real credentials
 .env
-.env.example
 *.env.local
 
 # Backend build artifacts

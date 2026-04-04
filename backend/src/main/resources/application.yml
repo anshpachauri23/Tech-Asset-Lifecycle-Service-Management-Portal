@@ -22,7 +22,7 @@ server:
   port: 8080
 
 jwt:
-  secret: ${JWT_SECRET:GE/liDdruI7kcQkJpj417p0/TQQ3zV6bZQPcNKcBhSM=}
+  secret: ${JWT_SECRET}
   expiry-ms: ${JWT_EXPIRY_MS:86400000}
 
 springdoc:
