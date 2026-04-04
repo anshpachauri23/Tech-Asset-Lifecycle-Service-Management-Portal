@@ -84,21 +84,83 @@
     </mat-card>
   </div>
 
+  @if (canFulfil()) {
+    <mat-card class="fulfil-card">
+      <mat-card-header>
+        <mat-card-title class="fulfil-title">
+          <mat-icon color="primary">inventory_2</mat-icon>
+          Fulfil Request
+        </mat-card-title>
+        <mat-card-subtitle>
+          Select an available asset to assign to {{ request.requesterName }}
+        </mat-card-subtitle>
+      </mat-card-header>
+
+      <mat-card-content>
+        @if (availableAssets.length === 0) {
+          <div class="no-assets-notice">
+            <mat-icon>warning_amber</mat-icon>
+            <span>No assets are currently available. Add or free up an asset first.</span>
+          </div>
+        } @else {
+          <form [formGroup]="fulfilForm" (ngSubmit)="fulfil()" class="fulfil-form">
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Available Asset</mat-label>
+              <mat-select formControlName="assetId">
+                @for (asset of availableAssets; track asset.id) {
+                  <mat-option [value]="asset.id">
+                    <strong>{{ asset.assetTag }}</strong>
+                    &nbsp;·&nbsp;{{ asset.assetType }}
+                    @if (asset.vendor) { &nbsp;·&nbsp;{{ asset.vendor }} }
+                    @if (asset.model) { &nbsp;{{ asset.model }} }
+                  </mat-option>
+                }
+              </mat-select>
+              @if (fulfilForm.controls.assetId.hasError('required')) {
+                <mat-error>Please select an asset</mat-error>
+              }
+            </mat-form-field>
+
+            <mat-form-field appearance="outline" class="full-width">
+              <mat-label>Notes (optional)</mat-label>
+              <input matInput formControlName="notes" placeholder="e.g. Delivered to desk 4B, charger included" />
+            </mat-form-field>
+
+            <button
+              mat-raised-button
+              color="primary"
+              type="submit"
+              class="fulfil-btn"
+              [disabled]="fulfilForm.invalid || assigning"
+            >
+              @if (assigning) {
+                <mat-spinner diameter="18" />
+              } @else {
+                <mat-icon>check_circle</mat-icon>
+                Assign to {{ request.requesterName }}
+              }
+            </button>
+          </form>
+        }
+      </mat-card-content>
+    </mat-card>
+  }
+
   @if (approvalSteps.length > 0) {
-    <mat-card style="margin-top: 24px;">
+    <mat-card class="section-card">
       <mat-card-header><mat-card-title>Approval History</mat-card-title></mat-card-header>
       <mat-card-content>
         @for (step of approvalSteps; track step.id) {
-          <div style="padding: 8px 0; border-bottom: 1px solid #f5f5f5;">
-            <div style="display: flex; justify-content: space-between;">
+          <div class="approval-row">
+            <div class="approval-row-header">
               <strong>{{ step.approverName }}</strong>
               <app-status-badge [status]="step.decision" />
             </div>
             @if (step.comment) {
-              <div style="font-size: 13px; color: #666; margin-top: 4px;">{{ step.comment }}</div>
+              <div class="approval-comment">{{ step.comment }}</div>
             }
             @if (step.decidedAt) {
-              <div style="font-size: 11px; color: #999;">{{ step.decidedAt | date:'medium' }}</div>
+              <div class="approval-date">{{ step.decidedAt | date:'medium' }}</div>
             }
           </div>
         }
@@ -106,7 +168,7 @@
     </mat-card>
   }
 
-  <mat-card style="margin-top: 24px;">
+  <mat-card class="section-card">
     <mat-card-header><mat-card-title>Attachments ({{ attachments.length }})</mat-card-title></mat-card-header>
     <mat-card-content>
       <div style="margin-bottom: 12px;">
@@ -119,10 +181,10 @@
         <p style="color: #9e9e9e; font-style: italic;">No attachments.</p>
       } @else {
         @for (att of attachments; track att.id) {
-          <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f5f5f5;">
+          <div class="attachment-row">
             <div>
               <a [href]="getDownloadUrl(att.id)" target="_blank">{{ att.fileName }}</a>
-              <span style="font-size: 12px; color: #999; margin-left: 8px;">
+              <span class="attachment-meta">
                 {{ (att.fileSize / 1024).toFixed(1) }} KB · {{ att.uploadedByName }} · {{ att.createdAt | date:'short' }}
               </span>
             </div>
@@ -139,10 +201,14 @@
   .request-number { font-size: 13px; color: #9e9e9e; font-family: monospace; }
   .header-actions { display: flex; align-items: center; gap: 12px; }
   .status-select { width: 200px; }
+
   .approval-banner { display: flex; align-items: center; gap: 8px; background: #fff3e0; color: #e65100; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px; font-size: 14px; }
+
   .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+
   .description { padding: 16px 0 0; }
   .description p { margin: 8px 0 0; color: #424242; line-height: 1.6; }
+
   .comment-thread { max-height: 400px; overflow-y: auto; }
   .comment { padding: 12px 0; border-bottom: 1px solid #f5f5f5; }
   .comment:last-child { border-bottom: none; }
@@ -151,8 +217,27 @@
   .comment-body { font-size: 14px; color: #424242; line-height: 1.5; }
   .comment-divider { margin: 16px 0; }
   .comment-form { display: flex; flex-direction: column; gap: 8px; }
+
+  .fulfil-card { margin-top: 24px; border: 2px solid #e3f2fd; background: #fafeff; }
+  .fulfil-title { display: flex; align-items: center; gap: 8px; }
+  .fulfil-form { display: flex; flex-direction: column; gap: 4px; padding-top: 8px; }
+  .fulfil-btn { display: flex; align-items: center; gap: 6px; align-self: flex-start; }
+  .no-assets-notice { display: flex; align-items: center; gap: 8px; color: #e65100; background: #fff3e0; padding: 12px 16px; border-radius: 4px; font-size: 14px; }
+
+  .section-card { margin-top: 24px; }
+  .approval-row { padding: 8px 0; border-bottom: 1px solid #f5f5f5; }
+  .approval-row:last-child { border-bottom: none; }
+  .approval-row-header { display: flex; justify-content: space-between; align-items: center; }
+  .approval-comment { font-size: 13px; color: #666; margin-top: 4px; }
+  .approval-date { font-size: 11px; color: #999; margin-top: 2px; }
+
+  .attachment-row { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; border-bottom: 1px solid #f5f5f5; }
+  .attachment-row:last-child { border-bottom: none; }
+  .attachment-meta { font-size: 12px; color: #999; margin-left: 8px; }
+
   .full-width { width: 100%; }
   .empty { color: #9e9e9e; font-style: italic; }
   .spinner { display: block; margin: 64px auto; }
+
   @media (max-width: 768px) { .detail-grid { grid-template-columns: 1fr; } }
 </style>

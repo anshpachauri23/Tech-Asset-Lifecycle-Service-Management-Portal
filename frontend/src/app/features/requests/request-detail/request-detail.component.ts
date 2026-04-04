@@ -13,8 +13,10 @@ import { MatListModule } from '@angular/material/list';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { ServiceRequestService } from '../../../core/services/service-request.service';
+import { AssetService } from '../../../core/services/asset.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ServiceRequest, RequestStatus } from '../../../core/models/service-request.model';
+import { Asset } from '../../../core/models/asset.model';
 import { StatusBadgeComponent } from '../../../shared/components/status-badge/status-badge.component';
 import { ApprovalService, ApprovalStep } from '../../../core/services/approval.service';
 import { AttachmentService, AttachmentResponse } from '../../../core/services/attachment.service';
@@ -48,16 +50,24 @@ export class RequestDetailComponent implements OnInit {
   request: ServiceRequest | null = null;
   loading = true;
   submittingComment = false;
+  assigning = false;
   approvalSteps: ApprovalStep[] = [];
   attachments: AttachmentResponse[] = [];
+  availableAssets: Asset[] = [];
 
   readonly commentForm = this.fb.nonNullable.group({
     body: ['', [Validators.required, Validators.minLength(1)]],
   });
 
+  readonly fulfilForm = this.fb.nonNullable.group({
+    assetId: [null as number | null, Validators.required],
+    notes:   [''],
+  });
+
   constructor(
     private readonly route: ActivatedRoute,
     private readonly requestService: ServiceRequestService,
+    private readonly assetService: AssetService,
     readonly authService: AuthService,
     private readonly fb: FormBuilder,
     private readonly snackBar: MatSnackBar,
@@ -77,6 +87,9 @@ export class RequestDetailComponent implements OnInit {
         this.loading = false;
         this.loadApprovalHistory(id);
         this.loadAttachments(id);
+        if (this.canFulfil()) {
+          this.loadAvailableAssets();
+        }
       },
       error: () => {
         this.loading = false;
@@ -87,15 +100,53 @@ export class RequestDetailComponent implements OnInit {
 
   loadApprovalHistory(id: number): void {
     this.approvalService.getApprovalHistory(id).subscribe({
-      next: steps => this.approvalSteps = steps,
+      next: steps => { this.approvalSteps = steps; },
       error: () => {},
     });
   }
 
   loadAttachments(id: number): void {
     this.attachmentService.listRequestAttachments(id).subscribe({
-      next: a => this.attachments = a,
+      next: a => { this.attachments = a; },
       error: () => {},
+    });
+  }
+
+  loadAvailableAssets(): void {
+    this.assetService.getAssets({ status: 'AVAILABLE', size: 100 }).subscribe({
+      next: r => { this.availableAssets = r.data.content; },
+      error: () => {},
+    });
+  }
+
+  canFulfil(): boolean {
+    if (!this.request) return false;
+    return (
+      this.authService.hasAnyRole('TECHNICIAN', 'ADMIN') &&
+      this.request.status === 'IN_PROGRESS' &&
+      this.request.assetId === null
+    );
+  }
+
+  fulfil(): void {
+    if (this.fulfilForm.invalid || this.assigning || !this.request) return;
+    this.assigning = true;
+    const { assetId, notes } = this.fulfilForm.getRawValue();
+
+    this.assetService.assignAsset(assetId!, {
+      userId: this.request.requesterId,
+      notes: notes || undefined,
+    }).subscribe({
+      next: () => {
+        this.assigning = false;
+        this.fulfilForm.reset();
+        this.snackBar.open('Asset assigned successfully', 'OK', { duration: 3000 });
+        this.loadRequest(this.request!.id);
+      },
+      error: err => {
+        this.assigning = false;
+        this.snackBar.open(err?.error?.message ?? 'Assignment failed', 'Dismiss', { duration: 4000 });
+      },
     });
   }
 
