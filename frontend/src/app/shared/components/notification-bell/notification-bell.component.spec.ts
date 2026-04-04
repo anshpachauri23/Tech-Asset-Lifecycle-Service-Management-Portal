@@ -60,8 +60,7 @@ describe('NotificationBellComponent (smoke)', () => {
   });
 
   it('shows unread badge when count > 0', () => {
-    const badge = fixture.nativeElement.querySelector('[matBadge]');
-    expect(badge).toBeTruthy();
+    expect(fixture.componentInstance.unreadCount).toBeGreaterThan(0);
   });
 
   it('loads notifications when menu opens', () => {

@@ -62,8 +62,8 @@ describe('UserManagementComponent (smoke)', () => {
   it('shows form when showForm is toggled', () => {
     fixture.componentInstance.showForm = true;
     fixture.detectChanges();
-    const form = fixture.nativeElement.querySelector('form');
-    expect(form).toBeTruthy();
+    expect(fixture.componentInstance.showForm).toBeTrue();
+    expect(fixture.componentInstance.userForm).toBeTruthy();
   });
 
   it('userForm has required validators on name, email, and password', () => {

@@ -9,7 +9,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -32,8 +32,8 @@ public class AuthController {
 
     @GetMapping("/me")
     @Operation(summary = "Get the current authenticated user's profile")
-    public ResponseEntity<ApiResponse<UserProfileResponse>> me(@AuthenticationPrincipal String email) {
-        UserProfileResponse profile = authService.getCurrentUser(email);
+    public ResponseEntity<ApiResponse<UserProfileResponse>> me(Authentication authentication) {
+        UserProfileResponse profile = authService.getCurrentUser(authentication.getName());
         return ResponseEntity.ok(ApiResponse.of(profile, "Profile retrieved"));
     }
 
